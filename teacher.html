@@ -837,8 +837,10 @@ function viewStudent(){
     <div class="panel rows">${ls.length?(()=>{const nm=lessonNums(ls);return ls.map(l=>({l,n:nm.get(l.id)}))})().reverse().map(({l,n})=>`<div class="lesson"><div class="lnum"><b>${n}</b>회차</div><div style="min-width:0"><div class="hw-sub"><time>${fmtD(l.date)}</time></div><div class="lprog"><mark>${esc(l.progress||'진도 기록 없음')}</mark></div>${l.notes?`<div class="lnote">${esc(l.notes)}</div>`:''}${lessonLinks(l)}</div><div class="row-tools"><button class="btn ghost small" data-act="lesson-edit" data-id="${l.id}">수정</button><button class="btn ghost small danger" data-act="del" data-col="lessons" data-id="${l.id}">삭제</button></div></div>`).join(''):'<div class="empty"><strong>첫 수업을 기록해 보세요</strong><span>날짜와 진도만 적어도 회차가 자동으로 세어져요.</span></div>'}</div>`;
   }else if(S.tab==='schedule'){
     const up=schedList(s.id);
+    const autoR=up.filter(e=>e.auto),shown=up.filter(e=>!e.auto||e===autoR[0]),nFold=Math.max(0,autoR.length-1);
+    const fbtn=nFold?`<button class="btn wk-fold" data-act="fix-toggle">${S.fixOpen?'고정 수업 접기 ▴':`고정 수업 ${nFold}개 더 보기 ▾`}</button>`:'';
     body=weeklyBlock(s)+`<div class="block-head"><h2>일정</h2><div class="actions"><button class="btn small" data-act="exam-new" data-id="${s.id}">시험 일정 추가</button><button class="btn primary small" data-act="resv-new" data-id="${s.id}">수업 예약</button></div></div>
-    <div class="panel rows">${up.length?up.map(e=>schedRow(e,false)).join(''):'<div class="empty"><strong>예약된 일정이 없어요</strong><span>다음 수업 날짜를 미리 예약하거나 학교 시험 날짜를 넣어 두세요. 시험 범위를 적으면 시험 전 수업마다 나눠서 대비 계획을 짜 드려요.</span></div>'}</div>`;
+    ${S.fixOpen?fbtn:''}<div class="panel rows">${up.length?(S.fixOpen?up:shown).map(e=>schedRow(e,false)).join(''):'<div class="empty"><strong>예약된 일정이 없어요</strong><span>다음 수업 날짜를 미리 예약하거나 학교 시험 날짜를 넣어 두세요. 시험 범위를 적으면 시험 전 수업마다 나눠서 대비 계획을 짜 드려요.</span></div>'}</div>${S.fixOpen?'':fbtn}`;
   }else if(S.tab==='homework'){
     body=`<div class="block-head"><h2>숙제</h2><button class="btn primary small" data-act="hw-new" data-id="${s.id}">숙제 내기</button></div>
     <div class="panel rows">${hws.length?hws.map(h=>hwRow(h,false)).join(''):'<div class="empty"><strong>낸 숙제가 없어요</strong><span>숙제를 내면서 학습지 PDF나 사진을 함께 붙일 수 있어요.</span></div>'}</div>`;
@@ -1454,6 +1456,7 @@ document.addEventListener('click',async e=>{
     case 'resv-done':{const e=findEv(id);if(e)lessonForm(e.studentId,{date:e.date,studentId:e.studentId,progress:e.plan||''},e.auto?null:e.id);break}
     case 'resv-skip':{const e=findEv(id);if(e){await put('events',{type:'skip',studentId:e.studentId,date:e.date,createdAt:Date.now()});closeModal();toast(`${fmtD(e.date)}은 쉬는 날로 했어요`)}break}
     case 'skip-undo':{await del('events',id);toast('고정 수업을 되돌렸어요');break}
+    case 'fix-toggle':S.fixOpen=!S.fixOpen;render();break;
     case 'wk-toggle':S.wkOpen=!S.wkOpen;render();break;
     case 'wk-edit':{const s=stu(id);if(s)weeklyForm(s);break}
     case 'wk-del':{const s=stu(id);if(s){await patch('students',s.id,{weekly:weeklyOf(s).filter(p=>p.from!==b.dataset.date)});toast('예정된 시간표를 뺐어요')}break}
