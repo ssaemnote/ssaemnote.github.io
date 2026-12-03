@@ -79,6 +79,14 @@ p{margin:0}
 .hw-title{font-size:19px;font-weight:600;line-height:1.4;white-space:pre-line}
 .hw-meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:14px;color:var(--muted)}
 .hw-desc{white-space:pre-wrap;font-size:16px}
+.hw-items{font-size:17px;font-weight:600}
+.hwi{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.hwi:last-child{border-bottom:none}
+.hwi .t{white-space:pre-wrap;word-break:break-word;min-width:0}
+.hwi.miss .t{color:var(--muted)}
+.hwi .mk{flex:none;font-size:22px;font-weight:800;line-height:1}
+.hwi .mk.ok{color:var(--ok)}
+.hwi .mk.no{color:var(--danger)}
 .files{display:flex;flex-wrap:wrap;gap:8px}
 .file{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);cursor:pointer;font-size:15px}
 .file span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -187,6 +195,8 @@ const dayDiff=s=>Math.round((new Date(s+'T00:00')-new Date(todayStr()+'T00:00'))
 const dDay=s=>{const d=dayDiff(s);return d===0?'D-day':d>0?'D-'+d:'D+'+(-d)};
 const safeUrl=u=>/^https?:\/\//i.test((u||'').trim())?u.trim():'';
 const evSort=(a,b)=>((a.date||'')+(a.time||'')).localeCompare((b.date||'')+(b.time||''));
+const hwIts=h=>String(h.title||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).map((x,k,a)=>a.length>1&&!/^\d/.test(x)?`${k+1}. ${x}`:x);
+const hwList=(h,marks)=>{const its=hwIts(h);const ck=h.checks||((h.result||'full')==='full'?Object.fromEntries(its.map((_,i)=>[i,1])):null);return `<div class="hw-items">${its.map((t,i)=>{const m=marks&&ck?(ck[i]?'<span class="mk ok" aria-label="해옴">✓</span>':'<span class="mk no" aria-label="안 해옴">✕</span>'):'';return `<div class="hwi${marks&&ck&&!ck[i]?' miss':''}"><span class="t">${esc(t)}</span>${m}</div>`}).join('')}</div>`};
 const RES={full:['다 해왔어요','ok'],partial:['일부만 했어요','mark'],missed:['안 해왔어요','bad']};
 function callName(name){
   name=String(name||'').trim();if(!name)return '';
@@ -349,7 +359,7 @@ function homeHtml(){
   const todo=S.homework.filter(h=>!h.done).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||(a.createdAt||0)-(b.createdAt||0));
   const hwHtml=`<section class="sec"><h2>해야 할 숙제 <span class="count">${todo.length}</span></h2>${todo.length?todo.map(h=>{const all=(h.submitted||[]);const sent=all.filter(f=>!f.mark);const mk=all.some(f=>f.mark);return `<article class="card">
       <div class="hw-meta">${dueChip(h)}</div>
-      <div class="hw-title">${esc(h.title)}</div>
+      ${hwList(h,false)}
       ${h.desc?`<div class="hw-desc">${esc(h.desc)}</div>`:''}
       ${(h.files||[]).length?`<div><div class="lab" style="margin-bottom:6px">선생님 자료</div>${fileBtns(h.files)}</div>`:''}
       ${mk?`<div class="sent">✓ 다 했다고 선생님께 알렸어요. <button class="btn ghost small" data-act="mark-undo" data-id="${h.id}">취소</button></div>`:''}
@@ -359,7 +369,7 @@ function homeHtml(){
     </article>`}).join(''):`<div class="card"><p class="empty">남은 숙제가 없어요. 잘했어요! 👏</p></div>`}</section>`;
 
   const fbList=S.homework.filter(h=>h.done&&h.checkedDate&&dayDiff(h.checkedDate)>=-14).sort((a,b)=>(b.checkedDate||'').localeCompare(a.checkedDate||'')).slice(0,5);
-  const fbHtml=fbList.length?`<section class="sec"><h2>선생님 확인</h2><div class="card rowlist">${fbList.map(h=>{const r=RES[h.result||'full']||RES.full;return `<div><div class="hw-meta"><span class="chip ${r[1]}">${r[0]}</span><span>${fmtD(h.checkedDate)}</span></div><div style="font-weight:600">${esc(h.title)}</div>${h.feedback?`<div class="hw-desc">💬 ${esc(h.feedback)}</div>`:''}</div>`}).join('')}</div></section>`:'';
+  const fbHtml=fbList.length?`<section class="sec"><h2>선생님 확인</h2><div class="card rowlist">${fbList.map(h=>{const r=RES[h.result||'full']||RES.full;return `<div><div class="hw-meta"><span class="chip ${r[1]}">${r[0]}</span><span>${fmtD(h.checkedDate)}</span></div>${hwList(h,true)}${h.feedback?`<div class="hw-desc">💬 ${esc(h.feedback)}</div>`:''}</div>`}).join('')}</div></section>`:'';
 
   const sets=S.words.filter(w=>(w.items||[]).length).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   const wHtml=sets.length?`<section class="sec"><h2>단어 연습</h2><div class="card rowlist">${sets.map(w=>{const tt=S.tests.filter(x=>x.setId===w.id).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));return `<div class="wset"><div style="min-width:0"><h3>${esc(w.title)}</h3><div class="sub">단어 ${w.items.length}개${tt.length?` · 최근 <span class="num">${tt[0].score}/${tt[0].total}</span>`:''}${tt.some(x=>(x.appeals||[]).some(a=>a.status==='wait'))?' · <span class="chip mark">선생님 확인 중</span>':''}</div></div><button class="btn primary small" data-act="test-start" data-id="${w.id}">연습하기</button></div>`}).join('')}</div></section>`:'';

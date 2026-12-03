@@ -131,7 +131,12 @@ section.block{display:flex;flex-direction:column;gap:12px}
 .hwi:last-child{border-bottom:none}
 .hwi .t{white-space:pre-wrap;word-break:break-word;min-width:0}
 .hwi .check{flex:none;width:30px;height:30px;font-size:18px;margin-top:0}
-.hwi.miss .t{color:var(--danger)}
+.hwi.miss .t{color:var(--muted)}
+.hwi .mk{all:unset;cursor:pointer;flex:none;width:30px;height:30px;display:grid;place-items:center;font-size:22px;font-weight:800;line-height:1}
+.hwi .mk.ok{color:var(--accent)}
+.hwi .mk.no{color:var(--danger)}
+.hwi .mk:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.hw-fold{width:100%;margin-top:10px}
 .hwi .late{font-size:12px;color:var(--muted);margin-left:6px}
 .check{all:unset;cursor:pointer;width:22px;height:22px;border:2px solid var(--line);border-radius:6px;display:grid;place-items:center;margin-top:2px;color:transparent;font-size:14px;font-weight:700}
 .check:hover{border-color:var(--accent)}
@@ -756,8 +761,9 @@ function hwRow(h,showStudent){
   const s=stu(h.studentId);const its=hwItems(h);const ck=hwChecksMap(h);const a=hwAssigned(h);
   const items=its.map((t,i)=>{const on=!!ck[i];const dt=h.checks&&h.checks[i];
     const late=on&&dt&&dt>(h.checkedDate||h.due||'9999')?`<span class="late">${dt.slice(5).replace('-','/')} 해옴</span>`:'';
-    const miss=h.done&&h.checks&&!on;
-    return `<div class="hwi ${on?'on':''} ${miss?'miss':''}"><span class="t">${esc(t)}${late}</span><button class="check ${on?'on':''}" data-act="hw-item" data-id="${h.id}" data-i="${i}" aria-pressed="${on}" aria-label="${i+1}번 숙제 해옴 표시">✓</button></div>`}).join('');
+    const miss=h.done&&!on;
+    if(h.done)return `<div class="hwi ${on?'on':''} ${miss?'miss':''}"><span class="t">${esc(t)}${late}</span><button class="mk ${on?'ok':'no'}" data-act="hw-item" data-id="${h.id}" data-i="${i}" aria-pressed="${on}" aria-label="${i+1}번 ${on?'해옴':'안 해옴'} (눌러서 바꾸기)">${on?'✓':'✕'}</button></div>`;
+    return `<div class="hwi ${on?'on':''}"><span class="t">${esc(t)}${late}</span><button class="check ${on?'on':''}" data-act="hw-item" data-id="${h.id}" data-i="${i}" aria-pressed="${on}" aria-label="${i+1}번 숙제 해옴 표시">✓</button></div>`}).join('');
   return `<div class="hw ${h.done?'done':''}">
     <div style="min-width:0">
       <div class="hw-title">${a?fmtD(a)+' 숙제':'숙제'}</div>
@@ -827,7 +833,7 @@ function viewStudents(){
 function viewStudent(){
   const s=stu(S.sid);if(!s)return `<div class="panel empty">불러오는 중…</div>`;
   const c=cycleInfo(s);const link=meetOf(s);
-  const ls=lessonsOf(s.id);const hws=S.homework.filter(h=>h.studentId===s.id).sort((a,b)=>(a.done-b.done)||(a.due||'9999').localeCompare(b.due||'9999'));
+  const ls=lessonsOf(s.id);const hws=S.homework.filter(h=>h.studentId===s.id).sort((a,b)=>(hwAssigned(b)||'').localeCompare(hwAssigned(a)||'')||(b.due||'').localeCompare(a.due||'')||(b.createdAt||0)-(a.createdAt||0));
   const ws=S.words.filter(w=>w.studentId===s.id).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   const ts=S.tests.filter(t=>t.studentId===s.id).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   const tabs=[['lessons','수업 기록',ls.length],['schedule','일정',schedList(s.id).length],['homework','숙제',hws.filter(h=>!h.done).length],['words','단어시험',ws.length],['calendar','달력',null],['memo','메모',null],['app','학생 앱',null]];
@@ -843,7 +849,7 @@ function viewStudent(){
     ${S.fixOpen?fbtn:''}<div class="panel rows">${up.length?(S.fixOpen?up:shown).map(e=>schedRow(e,false)).join(''):'<div class="empty"><strong>예약된 일정이 없어요</strong><span>다음 수업 날짜를 미리 예약하거나 학교 시험 날짜를 넣어 두세요. 시험 범위를 적으면 시험 전 수업마다 나눠서 대비 계획을 짜 드려요.</span></div>'}</div>${S.fixOpen?'':fbtn}`;
   }else if(S.tab==='homework'){
     body=`<div class="block-head"><h2>숙제</h2><button class="btn primary small" data-act="hw-new" data-id="${s.id}">숙제 내기</button></div>
-    <div class="panel rows">${hws.length?hws.map(h=>hwRow(h,false)).join(''):'<div class="empty"><strong>낸 숙제가 없어요</strong><span>숙제를 내면서 학습지 PDF나 사진을 함께 붙일 수 있어요.</span></div>'}</div>`;
+    <div class="panel rows">${hws.length?(S.hwOpen?hws:hws.slice(0,3)).map(h=>hwRow(h,false)).join(''):'<div class="empty"><strong>낸 숙제가 없어요</strong><span>숙제를 내면서 학습지 PDF나 사진을 함께 붙일 수 있어요.</span></div>'}</div>${hws.length>3?`<button class="btn hw-fold" data-act="hw-fold">${S.hwOpen?'지난 숙제 접기 ▴':`지난 숙제 ${hws.length-3}개 더 보기 ▾`}</button>`:''}`;
   }else if(S.tab==='words'){
     body=`<div class="block-head"><h2>단어장</h2><button class="btn primary small" data-act="words-new" data-id="${s.id}">단어장 만들기</button></div>
     <div class="panel rows">${ws.length?ws.map(w=>`<div class="wset"><div style="min-width:0"><h3>${esc(w.title)} <span class="chip">${(w.items||[]).length?(w.items||[]).length+'개':'파일만'}</span></h3><div class="preview">${esc((w.items||[]).slice(0,6).map(i=>i.w).join(', '))}</div>${fileLinks(w.files)}${(()=>{const tt=S.tests.filter(t=>t.setId===w.id).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));return `<div class="wstat">${tt.length?`최근 <span class="num">${tt[0].score}/${tt[0].total}</span> · ${fmtD(tt[0].date)} · 지금까지 ${tt.length}번 봄`:'아직 시험을 보지 않았어요'}</div>`})()}</div><div class="actions">${(w.items||[]).length?`<button class="btn primary small" data-act="test-start" data-id="${w.id}">시험 보기</button><button class="btn small" data-act="live-new" data-id="${w.id}">실시간 시험</button>`:''}<button class="btn ghost small" data-act="words-edit" data-id="${w.id}">수정</button><button class="btn ghost small danger" data-act="del" data-col="words" data-id="${w.id}">삭제</button></div></div>`).join(''):'<div class="empty"><strong>단어장을 만들어 보세요</strong><span>엑셀이나 메모에 있는 단어 목록을 그대로 붙여넣으면 돼요.</span></div>'}</div>
@@ -1457,6 +1463,7 @@ document.addEventListener('click',async e=>{
     case 'resv-skip':{const e=findEv(id);if(e){await put('events',{type:'skip',studentId:e.studentId,date:e.date,createdAt:Date.now()});closeModal();toast(`${fmtD(e.date)}은 쉬는 날로 했어요`)}break}
     case 'skip-undo':{await del('events',id);toast('고정 수업을 되돌렸어요');break}
     case 'fix-toggle':S.fixOpen=!S.fixOpen;render();break;
+    case 'hw-fold':S.hwOpen=!S.hwOpen;render();break;
     case 'wk-toggle':S.wkOpen=!S.wkOpen;render();break;
     case 'wk-edit':{const s=stu(id);if(s)weeklyForm(s);break}
     case 'wk-del':{const s=stu(id);if(s){await patch('students',s.id,{weekly:weeklyOf(s).filter(p=>p.from!==b.dataset.date)});toast('예정된 시간표를 뺐어요')}break}
