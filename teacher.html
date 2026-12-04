@@ -247,7 +247,8 @@ textarea.memo{width:100%;min-height:220px;border:1px solid var(--line);border-ra
 .daylist .kind{font-size:12px;font-weight:600;color:var(--muted);padding-top:3px}
 .links{display:flex;flex-direction:column;gap:3px;margin-top:8px;font-size:13px}
 .links .lk b{font-weight:600;color:var(--muted);margin-right:6px;font-size:12px}
-.links .lk .ttl{white-space:pre-line}
+.links .lk .ttl{display:block;white-space:pre-line;margin:4px 0 2px}
+.links .lk .meta{display:block;color:var(--muted);font-size:13px}
 .wstat{font-size:12.5px;color:var(--muted)}
 .ev.resv{border:1px solid var(--accent);color:var(--accent);background:var(--surface)}
 .ev.exam{background:var(--danger-soft);color:var(--danger);font-weight:600}
@@ -892,8 +893,8 @@ function lessonLinks(l){
   const checked=S.homework.filter(h=>h.studentId===sid&&h.done&&h.checkedDate===l.date);
   const tests=S.tests.filter(t=>t.studentId===sid&&t.date===l.date);
   const rows=[
-    ...given.map(h=>`<div class="lk"><b>낸 숙제</b><span class="chip">${hwKind(h)==='class'?'수업 숙제':'기타 숙제'}</span> <span class="ttl">${esc(h.title)}</span>${h.due?` · 마감 ${fmtD(h.due)}`:''}</div>`),
-    ...checked.map(h=>`<div class="lk"><b>숙제 확인</b><span class="chip">${hwKind(h)==='class'?'수업 숙제':'기타 숙제'}</span> <span class="ttl">${esc(h.title)}</span>${hwAssigned(h)?` · ${fmtD(hwAssigned(h))}에 낸 숙제`:''} ${resultChip(h)}${hwMiss(h)}${h.feedback?` · ${esc(h.feedback)}`:''}</div>`),
+    ...given.map(h=>`<div class="lk"><b>낸 숙제</b><span class="chip">${hwKind(h)==='class'?'수업 숙제':'기타 숙제'}</span> <span class="ttl">${esc(h.title)}</span>${h.due?`<span class="meta">마감 ${fmtD(h.due)}</span>`:''}</div>`),
+    ...checked.map(h=>`<div class="lk"><b>숙제 확인</b><span class="chip">${hwKind(h)==='class'?'수업 숙제':'기타 숙제'}</span> <span class="ttl">${esc(h.title)}</span><span class="meta">${hwAssigned(h)?`${fmtD(hwAssigned(h))}에 낸 숙제 · `:''}${resultChip(h)}${hwMiss(h)}${h.feedback?` · ${esc(h.feedback)}`:''}</span></div>`),
     ...tests.map(t=>`<div class="lk"><b>단어시험</b>${esc(t.setTitle)} · <span class="num">${t.score}/${t.total}</span></div>`)];
   return rows.length?`<div class="links">${rows.join('')}</div>`:'';
 }
