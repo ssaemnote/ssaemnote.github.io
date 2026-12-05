@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>수업 노트 · 선생님</title>
 <meta name="theme-color" content="#1E6A53">
 <link rel="manifest" href="manifest-teacher.json">
@@ -269,7 +269,10 @@ textarea.memo{width:100%;min-height:220px;border:1px solid var(--line);border-ra
 .sheet header{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 6px}
 .sheet h2{font-family:var(--f-display);font-size:21px}
 .sheet form{padding:8px 20px 20px;display:flex;flex-direction:column;gap:14px}
-.sheet footer{display:flex;justify-content:flex-end;gap:8px;padding-top:6px}
+.sheet footer{display:flex;justify-content:flex-end;gap:8px;position:sticky;bottom:0;z-index:2;background:var(--surface);border-top:1px solid var(--line);margin:0 -20px -20px;padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px))}
+.sheet form{scroll-padding-bottom:80px}.sheet{scroll-padding-bottom:80px}
+.fold{border:1px dashed var(--line);border-radius:10px;padding:0 14px}.fold summary{cursor:pointer;font-size:13px;font-weight:600;padding:12px 0}.fold[open]{display:block;padding-bottom:14px}.fold .field{margin-top:10px}
+.given{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.given>b{font-size:13px}.given .it{white-space:pre-line;font-size:14px;margin-top:6px}.given .it+.it{border-top:1px dashed var(--line);padding-top:6px}.given .it small{display:block;color:var(--muted)}
 .field{display:flex;flex-direction:column;gap:5px;min-width:0}
 .field label,.field .lab{font-size:13px;font-weight:600}
 .field .help{font-size:12.5px;color:var(--muted)}
@@ -761,14 +764,14 @@ function fileLinks(files,label){
 function hwRow(h,showStudent){
   const s=stu(h.studentId);const its=hwItems(h);const ck=hwChecksMap(h);const a=hwAssigned(h);
   const items=its.map((t,i)=>{const on=!!ck[i];const dt=h.checks&&h.checks[i];
-    const late=on&&dt&&dt>(h.checkedDate||h.due||'9999')?`<span class="late">${dt.slice(5).replace('-','/')} 해옴</span>`:'';
+    const late='';
     const miss=h.done&&!on;
     if(h.done)return `<div class="hwi ${on?'on':''} ${miss?'miss':''}"><span class="t">${esc(t)}${late}</span><button class="mk ${on?'ok':'no'}" data-act="hw-item" data-id="${h.id}" data-i="${i}" aria-pressed="${on}" aria-label="${i+1}번 ${on?'해옴':'안 해옴'} (눌러서 바꾸기)">${on?'✓':'✕'}</button></div>`;
     return `<div class="hwi ${on?'on':''}"><span class="t">${esc(t)}${late}</span><button class="check ${on?'on':''}" data-act="hw-item" data-id="${h.id}" data-i="${i}" aria-pressed="${on}" aria-label="${i+1}번 숙제 해옴 표시">✓</button></div>`}).join('');
   return `<div class="hw ${h.done?'done':''}">
     <div style="min-width:0">
       <div class="hw-title">${a?fmtD(a)+' 숙제':'숙제'}</div>
-      <div class="hw-sub">${showStudent&&s?`<button class="who" data-act="open-stu" data-id="${s.id}" data-tab="homework"><span class="dot" style="--dot:var(--c${s.color||1})"></span>${esc(s.name)}</button>`:''}${h.due?`<span>마감 ${fmtD(h.due)}</span>`:''}<span class="chip">${hwKind(h)==='class'?'수업 숙제':'기타 숙제'}</span>${!h.done&&markOf(h)?'<span class="chip ok">다 했다고 표시</span>':''}${!h.done&&photosOf(h).length?'<span class="chip ok">사진 냄</span>':''}${dueChip(h)}${h.done&&h.checkedDate?`<span>확인 ${fmtD(h.checkedDate)}</span>`:''}</div>
+      <div class="hw-sub">${showStudent&&s?`<button class="who" data-act="open-stu" data-id="${s.id}" data-tab="homework"><span class="dot" style="--dot:var(--c${s.color||1})"></span>${esc(s.name)}</button>`:''}${h.due?`<span>마감 ${fmtD(h.due)}</span>`:''}<span class="chip">${hwKind(h)==='class'?'수업 숙제':'기타 숙제'}</span>${!h.done&&markOf(h)?'<span class="chip ok">다 했다고 표시</span>':''}${!h.done&&photosOf(h).length?'<span class="chip ok">사진 냄</span>':''}${dueChip(h)}</div>
       <div class="hw-items">${items}</div>
       ${h.desc?`<div class="hw-desc">${esc(h.desc)}</div>`:''}
       ${h.done&&h.feedback?`<div class="hw-desc"><b>코멘트</b> ${esc(h.feedback)}</div>`:''}
@@ -890,7 +893,7 @@ function viewSettings(){
 function lessonLinks(l){
   const sid=l.studentId;
   const given=S.homework.filter(h=>h.studentId===sid&&(h.lessonId===l.id||(!h.lessonId&&hwAssigned(h)===l.date)));
-  const checked=S.homework.filter(h=>h.studentId===sid&&h.done&&h.checkedDate===l.date);
+  const checked=S.homework.filter(h=>h.studentId===sid&&h.done&&(h.due||h.checkedDate)===l.date);
   const tests=S.tests.filter(t=>t.studentId===sid&&t.date===l.date);
   const rows=[
     ...given.map(h=>`<div class="lk"><b>낸 숙제</b><span class="chip">${hwKind(h)==='class'?'수업 숙제':'기타 숙제'}</span> <span class="ttl">${esc(h.title)}</span>${h.due?`<span class="meta">마감 ${fmtD(h.due)}</span>`:''}</div>`),
@@ -911,7 +914,7 @@ const dItem=(k,body)=>`<div class="item"><span class="kind">${k}</span><div styl
 function dayDetail(sid){
   const d=S.calDay;const f=x=>!sid||x.studentId===sid;
   const who=x=>{const s=stu(x.studentId);return !sid&&s?`<button class="who" data-act="open-stu" data-id="${s.id}"><span class="dot" style="--dot:var(--c${s.color||1})"></span>${esc(s.name)}</button>`:''};
-  const L=S.lessons.filter(x=>f(x)&&x.date===d),T=S.tests.filter(x=>f(x)&&x.date===d),D=S.homework.filter(x=>f(x)&&x.due===d),C=S.homework.filter(x=>f(x)&&x.done&&x.checkedDate===d&&x.due!==d);
+  const L=S.lessons.filter(x=>f(x)&&x.date===d),T=S.tests.filter(x=>f(x)&&x.date===d),D=S.homework.filter(x=>f(x)&&(x.due||(x.done?x.checkedDate:''))===d);
   const R=[...S.events.filter(x=>f(x)&&x.type==='lesson'&&x.date===d),...autoEvents(sid||null,d,d).filter(f)].sort(evSort),K=S.events.filter(x=>f(x)&&x.type==='skip'&&x.date===d),X=S.events.filter(x=>f(x)&&x.type==='exam'&&x.date===d);
   const items=[
     ...X.map(e=>dItem('시험',`${who(e)}<div><b>${esc(e.title||'시험')}</b></div>${e.range?`<div class="lnote">범위: ${esc(e.range.split(/\n/).filter(Boolean).join(', '))}</div>`:''}<div class="actions" style="margin-top:6px"><button class="btn small" data-act="exam-plan" data-id="${e.id}">대비 계획</button><button class="btn ghost small" data-act="exam-edit" data-id="${e.id}">수정</button></div>`)),
@@ -919,8 +922,7 @@ function dayDetail(sid){
     ...R.map(e=>dItem(e.auto?'고정 수업':'예약 수업',`${who(e)}<div><b class="num">${esc(e.time||'')}</b> ${esc(e.plan||'')}</div>${e.note?`<div class="lnote">${esc(e.note)}</div>`:''}<div class="actions" style="margin-top:6px"><button class="btn primary small" data-act="resv-done" data-id="${e.id}">수업 기록</button><button class="btn small" data-act="resv-edit" data-id="${e.id}">변경</button></div>`)),
     ...L.map(l=>dItem(lessonNo(l)+'회차 수업',`${who(l)}<div class="lprog">${esc(l.progress||'진도 기록 없음')}</div>${l.notes?`<div class="lnote">${esc(l.notes)}</div>`:''}`)),
     ...T.map(t=>dItem('단어시험',`${who(t)}<div><b>${esc(t.setTitle)}</b> · <span class="num">${t.score}/${t.total}</span></div>${(t.wrong||[]).length?`<div class="lnote">틀린 단어: ${esc(t.wrong.map(w=>w.w).join(', '))}</div>`:''}`)),
-    ...D.map(h=>dItem('숙제 마감',`${who(h)}<div><b>${esc(h.title)}</b> ${dueChip(h)} <span class="chip">${hwKind(h)==='class'?'수업 숙제':'기타 숙제'}</span></div>${h.done&&h.feedback?`<div class="lnote">${esc(h.feedback)}</div>`:''}`)),
-    ...C.map(h=>dItem('숙제 확인',`${who(h)}<div><b>${esc(h.title)}</b> ${resultChip(h)}</div>${h.feedback?`<div class="lnote">${esc(h.feedback)}</div>`:''}`))];
+    ...D.map(h=>dItem(h.done?'숙제 확인':'해올 숙제',`${who(h)}<div><b style="white-space:pre-line">${esc(h.title)}</b><br>${h.done?resultChip(h)+hwMiss(h):dueChip(h)} <span class="chip">${hwKind(h)==='class'?'수업 숙제':'기타 숙제'}</span></div>${h.done&&h.feedback?`<div class="lnote">${esc(h.feedback)}</div>`:''}`))];
   const add=`<div class="actions"><button class="btn small" data-act="resv-new" data-id="${sid||S.calSid||''}" data-date="${d}">이 날 수업 예약</button>${sid?`<button class="btn small" data-act="lesson-new" data-id="${sid}" data-date="${d}">이 날 수업 기록</button>`:''}</div>`;
   return `<section class="block"><div class="block-head"><h2>${fmtD(d)}</h2>${add}</div><div class="panel rows daylist">${items.join('')||'<div class="empty">이 날은 기록이 없어요</div>'}</div></section>`;
 }
@@ -944,7 +946,7 @@ function calendarHtml(sid){
   }
   const filter=S.view==='student'?'':`<select class="cal-filter" id="cal-filter" aria-label="학생 선택"><option value="">모든 학생</option>${studentOptions(S.calSid)}</select>`;
   return `<div class="cal-head"><div class="cal-nav"><button class="icon-btn" data-act="cal-move" data-n="-1" aria-label="이전 달">‹</button><h2>${y}년 ${m}월</h2><button class="icon-btn" data-act="cal-move" data-n="1" aria-label="다음 달">›</button><button class="btn small" data-act="cal-today">오늘</button></div>${filter}</div>
-  <div class="legend"><span><i class="lg-lesson"></i>한 수업</span><span><i class="lg-resv"></i>예약·고정 수업</span><span><b class="lg-sc">8/10</b>단어시험 점수</span><span><b class="lg-xn">12</b>학교 시험</span><span><i class="lg-due"></i>숙제 마감 (진함=해옴 · 여림=일부·안 함)</span><span>날짜를 누르면 그날 기록이 아래에 보여요</span></div>${sid?'':`<div class="stu-legend">${[...S.students].sort(byName).map(s=>`<span style="--sc:var(--c${s.color||1})"><i></i>${esc(s.name)}</span>`).join('')}</div>`}
+  <div class="legend"><span><i class="lg-lesson"></i>한 수업</span><span><i class="lg-resv"></i>예약·고정 수업</span><span><b class="lg-sc">8/10</b>단어시험 점수</span><span><b class="lg-xn">12</b>학교 시험</span><span><i class="lg-due"></i>숙제 (마감일에 표시 · 진함=해옴 · 여림=일부·안 함)</span><span>날짜를 누르면 그날 기록이 아래에 보여요</span></div>${sid?'':`<div class="stu-legend">${[...S.students].sort(byName).map(s=>`<span style="--sc:var(--c${s.color||1})"><i></i>${esc(s.name)}</span>`).join('')}</div>`}
   <div class="cal">${cells}</div>${dayDetail(sid)}`;
 }
 function viewCalendar(){
@@ -1058,10 +1060,9 @@ function hwCheckForm(h){
       <div class="hw-items">${its.map((t,i)=>`<div class="hwi ${ck[i]?'on':'miss'}"><span class="t">${esc(t)}</span><span>${ck[i]?'☑':'☐'}</span></div>`).join('')}</div>
       ${legacy?`<div class="opt-group" role="radiogroup" aria-label="결과">${opts.map(([v,l])=>`<label class="opt"><input type="radio" name="result" value="${v}" ${(h.result||'full')===v?'checked':''}> ${l}</label>`).join('')}</div><span class="help">예전에 '일부만'으로 저장한 숙제라 어느 항목인지 몰라요.</span>`:`<span class="help">${n}개 중 <b>${c}개</b> 해왔어요 → <b>${RES[lab][0]}</b>. 체크는 숙제 카드의 줄 끝 칸을 눌러 바꿔요. 마감이 지나서 해와도 나중에 체크할 수 있어요.</span>`}
     </div>
-    ${fld('f-cd','확인한 날짜',`<input type="date" id="f-cd" name="checkedDate" value="${esc(h.checkedDate||todayStr())}">`)}
     ${fld('f-fb','점수나 코멘트 (선택)',`<input type="text" id="f-fb" name="feedback" value="${esc(h.feedback||'')}" placeholder="18/20 · 서술형 2번 다시 풀기">`)}
     ${h.done?`<div><button type="button" class="btn small" data-act="hw-reopen" data-id="${h.id}">확인 취소하고 남은 숙제로 되돌리기</button></div>`:''}
-  `,async fd=>{await patch('homework',h.id,{done:true,result:legacy?(fd.get('result')||'full'):lab,checkedDate:fd.get('checkedDate')||todayStr(),feedback:(fd.get('feedback')||'').trim()});toast('숙제 확인을 마쳤어요')},'확인 마치기');
+  `,async fd=>{await patch('homework',h.id,{done:true,result:legacy?(fd.get('result')||'full'):lab,checkedDate:h.due||todayStr(),feedback:(fd.get('feedback')||'').trim()});toast('숙제 확인을 마쳤어요')},'확인 마치기');
 }
 
 /* ---------- modals ---------- */
@@ -1106,20 +1107,25 @@ function lessonForm(sid,l,resvId){
   l=l||{date:todayStr(),studentId:sid};
   const sid0=l.studentId||sid||S.sid;
   const initNum=l.id?lessonNo(l):autoNum(sid0,l.date,null,Infinity);
+  const given=l.id?S.homework.filter(h=>h.studentId===sid0&&(h.lessonId===l.id||(!h.lessonId&&hwAssigned(h)===l.date))):[];
+  const givenHtml=given.length?`<div class="given"><b>이미 낸 숙제</b>${given.map(h=>`<div class="it">${esc(h.title)}<small>${hwKind(h)==='class'?'수업 숙제':'기타 숙제'}${h.due?' · 마감 '+fmtD(h.due):''}</small></div>`).join('')}</div>`:'';
+  const hwArea=(id,name,ph)=>`<textarea id="${id}" name="${name}" class="hw-num" rows="3" placeholder="${ph}"></textarea>`;
   openModal(l.id?'수업 기록 수정':'수업 기록하기',`
     <div class="frow">${fld('f-stu','학생',`<select id="f-stu" name="studentId" ${l.id?'disabled':''}>${studentOptions(sid0)}</select>`)}${fld('f-date','수업 날짜',`<input type="date" id="f-date" name="date" value="${esc(l.date)}">`)}${fld('f-num','회차',`<input type="number" id="f-num" name="num" min="1" max="999" value="${initNum}">`)}</div>
-    <p class="note" style="margin:-4px 0 0">회차는 자동으로 세어져요. 앱을 쓰기 전에 했던 수업이 있으면 숫자를 바꿔 주세요. 다음 수업부터 그 번호에 이어서 세어져요.</p>
     ${fld('f-prog','오늘 진도',`<input type="text" id="f-prog" name="progress" value="${esc(l.progress||'')}" placeholder="능률 중2 Lesson 3 · 현재완료 (p.42–48)">`)}
+    ${givenHtml}
+    ${fld('f-hw',given.length?'숙제 추가':'다음 수업 숙제',hwArea('f-hw','hw','1. 워크북 p.20–23&#10;2. 단어 30개 암기'))}
+    ${fld('f-hwdue','마감일',`<input type="date" id="f-hwdue" name="hwdue" value="${nextLessonAfter(sid0,l.date)}">`)}
+    <details class="fold"><summary>기타 숙제</summary>${fld('f-hw2','숙제',hwArea('f-hw2','hw2','1. 수능완성 3강'))}${fld('f-hwdue2','기타 숙제 마감일',`<input type="date" id="f-hwdue2" name="hwdue2" value="${nextLessonAfter(sid0,l.date)}">`)}</details>
     ${fld('f-notes','수업 메모',`<textarea id="f-notes" name="notes" placeholder="잘한 점, 헷갈려한 부분, 다음 시간에 할 것">${esc(l.notes||'')}</textarea>`)}
-    <fieldset><legend>숙제도 바로 내기 (선택)</legend>${fld('f-hw','다음 수업 숙제',`<input type="text" id="f-hw" name="hw" placeholder="워크북 p.20–23, 단어 30개 암기">`)}${fld('f-hw2','기타 숙제 (수업 아닌 날에 낸 숙제)',`<input type="text" id="f-hw2" name="hw2" placeholder="예: 수능완성 3강 (따로 내준 것)">`)}${fld('f-hwdue','마감일',`<input type="date" id="f-hwdue" name="hwdue" value="${nextLessonAfter(sid0,l.date)}">`,'기본값은 다음 수업 날짜예요. 특별한 날이면 바꿔 주세요. 숙제 탭에도 똑같이 나와요.')}</fieldset>
   `,async fd=>{
     const studentId=l.id?l.studentId:fd.get('studentId');const date=fd.get('date')||todayStr();
     const val=Math.floor(+fd.get('num')||0);const auto=autoNum(studentId,date,l.id,l.id?(l.createdAt||0):Infinity);
     const num=(val===initNum&&studentId===sid0)?(+l.num>0?+l.num:null):(val>0&&val!==auto?val:null);
     const data={progress:(fd.get('progress')||'').trim(),notes:(fd.get('notes')||'').trim(),date,num};
-    const mkHw=async lid2=>{const due=fd.get('hwdue')||nextLessonAfter(studentId,date);const a=(fd.get('hw')||'').trim(),b=(fd.get('hw2')||'').trim();let n=0;
+    const mkHw=async lid2=>{const due=fd.get('hwdue')||nextLessonAfter(studentId,date);const a=cleanHw(fd.get('hw')),b=cleanHw(fd.get('hw2')),due2=fd.get('hwdue2')||nextLessonAfter(studentId,date);let n=0;
       if(a){await put('homework',{studentId,lessonId:lid2,assigned:date,title:a,due,kind:'class',desc:'',files:[],done:false,createdAt:Date.now()});n++}
-      if(b){await put('homework',{studentId,assigned:date,title:b,due,kind:'etc',desc:'',files:[],done:false,createdAt:Date.now()});n++}
+      if(b){await put('homework',{studentId,assigned:date,title:b,due:due2,kind:'etc',desc:'',files:[],done:false,createdAt:Date.now()});n++}
       return n};
     if(l.id){await patch('lessons',l.id,data);const n0=await mkHw(l.id);toast(n0?'저장했어요 · 숙제도 냈어요':'저장했어요');return}
     const lid=await put('lessons',{...data,studentId,createdAt:Date.now()});
@@ -1134,11 +1140,15 @@ function lessonForm(sid,l,resvId){
 /* 수업 날짜·학생을 바꾸면, 마감일을 직접 안 건드렸을 때 다음 수업 날짜로 따라가요 */
 function lessonDueFollow(sid0){
   const mf=$('#mform');if(!mf)return;
-  const fs=mf.querySelector('#f-stu'),fdte=mf.querySelector('#f-date'),fdu=mf.querySelector('#f-hwdue');if(!fdu||!fdte)return;
-  let touched=false;fdu.addEventListener('input',()=>{touched=true});
-  const upd=()=>{if(!touched)fdu.value=nextLessonAfter(fs?fs.value:sid0,fdte.value||todayStr())};
-  fdte.addEventListener('change',upd);if(fs)fs.addEventListener('change',upd);
+  const fs=mf.querySelector('#f-stu'),fdte=mf.querySelector('#f-date');if(!fdte)return;
+  for(const fdu of mf.querySelectorAll('#f-hwdue,#f-hwdue2')){
+    let touched=false;fdu.addEventListener('input',()=>{touched=true});
+    const upd=()=>{if(!touched)fdu.value=nextLessonAfter(fs?fs.value:sid0,fdte.value||todayStr())};
+    fdte.addEventListener('change',upd);if(fs)fs.addEventListener('change',upd);
+  }
 }
+/* 번호만 있고 내용이 없는 줄은 빼요 */
+const cleanHw=v=>String(v||'').split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!/^\d+[.)]$/.test(x)).join('\n');
 const fmtSize=b=>b>=1073741824?(b/1073741824).toFixed(b%1073741824?1:0)+'GB':b>=1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB';
 async function shrink(file,type){
   const same={blob:file,type,name:file.name,before:file.size,after:file.size};
@@ -1169,11 +1179,12 @@ function homeworkForm(sid,h){
   h=h||{studentId:sid,due:nextLessonAfter(sid,todayStr()),files:[],kind:'class'};
   const keep=(h.files||[]).map((f,i)=>`<label class="opt" style="padding:8px 12px"><input type="checkbox" name="keep" value="${i}" checked> ${esc(f.name)}</label>`).join('');
   openModal(h.id?'숙제 수정':'숙제 내기',`
-    ${fld('f-title','숙제',`<textarea id="f-title" name="title" class="hw-num" rows="3" placeholder="1. 워크북 p.20–23&#10;2. 단어 30개 암기">${esc(h.title||'')}</textarea>`,'칸을 누르면 1. 이 자동으로 나오고, 엔터를 누르면 다음 번호가 나와요.')}
+    ${fld('f-assigned','낸 날짜',`<input type="date" id="f-assigned" name="assigned" value="${esc(h.id?hwAssigned(h):todayStr())}">`)}
+    ${fld('f-title','숙제',`<textarea id="f-title" name="title" class="hw-num" rows="3" placeholder="1. 워크북 p.20–23&#10;2. 단어 30개 암기">${esc(h.title||'')}</textarea>`)}
     ${fld('f-kind','종류',`<select id="f-kind" name="kind"><option value="class" ${hwKind(h)==='class'?'selected':''}>다음 수업 숙제</option><option value="etc" ${hwKind(h)==='etc'?'selected':''}>기타 숙제 (수업 아닌 날에 낸 숙제)</option></select>`)}
-    ${fld('f-due','마감일',`<input type="date" id="f-due" name="due" value="${esc(h.due||'')}">`,'기본값은 다음 수업 날짜예요. 특별한 날이면 바꿔 주세요.')}
-    ${keep?`<div class="field"><span class="lab">붙인 파일</span><div class="opt-group">${keep}</div><span class="help">체크를 풀면 파일이 삭제돼요.</span></div>`:''}
-    ${fld('f-files','파일 첨부',`<input type="file" id="f-files" name="files" multiple accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.csv,.md">`,'학습지 PDF, 숙제 사진 등 · 파일당 10MB까지 · 사진은 글씨가 읽히는 크기로 자동으로 줄여서 저장해요')}
+    ${fld('f-due','마감일',`<input type="date" id="f-due" name="due" value="${esc(h.due||'')}">`)}
+    ${keep?`<div class="field"><span class="lab">붙인 파일 (체크를 풀면 삭제)</span><div class="opt-group">${keep}</div></div>`:''}
+    ${fld('f-files','파일 첨부',`<input type="file" id="f-files" name="files" multiple accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.csv,.md">`)}
     <div class="field small-desc"><label for="f-desc">설명 (선택)</label><textarea id="f-desc" name="desc" rows="2" placeholder="주의할 점 등">${esc(h.desc||'')}</textarea></div>
   `,async (fd,f)=>{
     const title=(fd.get('title')||'').split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!/^\d+[.)]$/.test(x)).join('\n');if(!title){toast('숙제 내용을 적어 주세요');return false}
@@ -1196,11 +1207,15 @@ function homeworkForm(sid,h){
     }
     const data={title,due:fd.get('due')||'',kind:fd.get('kind')||'class',desc:(fd.get('desc')||'').trim(),files};
     if(h.id&&h.checks){const mp={};hwItems(h).forEach((t,i)=>{if(h.checks[i])mp[t]=h.checks[i]});const nk={};title.split('\n').forEach((t,i)=>{if(mp[t])nk[i]=mp[t]});data.checks=nk;if(h.done)data.result=hwCalc(title.split('\n').length,nk)}
-    if(h.id)await patch('homework',h.id,data);else await put('homework',{...data,studentId:h.studentId,assigned:todayStr(),done:false,createdAt:Date.now()});
+    const assigned=fd.get('assigned')||(h.id?hwAssigned(h):todayStr());
+    if(h.id){if(assigned!==hwAssigned(h)){data.assigned=assigned;data.lessonId=''}await patch('homework',h.id,data)}else await put('homework',{...data,studentId:h.studentId,assigned,done:false,createdAt:Date.now()});
     for(const r of removed){try{await fileDel(r.id)}catch(e){}}
     S.usage=null;
     toast((h.id?'저장했어요':'숙제를 냈어요')+(shrunk?` · 사진 ${shrunk}장을 ${fmtSize(before)} → ${fmtSize(after)}로 줄였어요`:''));
   });
+  if(!h.id){const mf=$('#mform'),a=mf.querySelector('#f-assigned'),du=mf.querySelector('#f-due');let touched=false;
+    du.addEventListener('input',()=>{touched=true});
+    a.addEventListener('change',()=>{if(!touched)du.value=nextLessonAfter(h.studentId,a.value||todayStr())})}
 }
 function parseWords(text){
   const out=[];
